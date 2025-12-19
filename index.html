@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>낚시 게임</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            height: 100vh;
+            background: linear-gradient(to bottom, #1e3a8a, #3b82f6, #60a5fa);
+            overflow: hidden;
+            position: relative;
+            cursor: crosshair;
+        }
+
+        .score-board {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 10px;
+            z-index: 1000;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .score {
+            font-size: 1.5rem;
+            color: #1e3a8a;
+            margin-bottom: 10px;
+        }
+
+        .timer {
+            font-size: 1.2rem;
+            color: #dc2626;
+        }
+
+        .fishing-line {
+            position: fixed;
+            width: 2px;
+            background: linear-gradient(to bottom, #333, transparent);
+            transform-origin: top;
+            pointer-events: none;
+            z-index: 999;
+            display: none;
+        }
+
+        .hook {
+            position: fixed;
+            font-size: 2rem;
+            pointer-events: none;
+            z-index: 999;
+            display: none;
+        }
+
+        .fish {
+            position: absolute;
+            font-size: 3rem;
+            cursor: pointer;
+            transition: transform 0.15s ease-out;
+            user-select: none;
+            z-index: 1;
+        }
+
+        .center-fish {
+            position: absolute;
+            font-size: 4rem;
+            cursor: pointer;
+            user-select: none;
+            z-index: 10;
+        }
+
+        .center-fish:nth-child(1) { animation: float1 3s ease-in-out infinite; }
+        .center-fish:nth-child(2) { animation: float2 3.5s ease-in-out infinite; }
+        .center-fish:nth-child(3) { animation: float3 2.8s ease-in-out infinite; }
+        .center-fish:nth-child(4) { animation: float4 3.2s ease-in-out infinite; }
+        .center-fish:nth-child(5) { animation: float5 2.5s ease-in-out infinite; }
+        .center-fish:nth-child(6) { animation: float6 3.7s ease-in-out infinite; }
+        .center-fish:nth-child(7) { animation: float7 2.9s ease-in-out infinite; }
+        .center-fish:nth-child(8) { animation: float8 3.4s ease-in-out infinite; }
+        .center-fish:nth-child(9) { animation: float9 3.1s ease-in-out infinite; }
+        .center-fish:nth-child(10) { animation: float10 2.7s ease-in-out infinite; }
+
+        @keyframes float1 {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-30px); }
+        }
+        @keyframes float2 {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-35px); }
+        }
+        @keyframes float3 {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-25px); }
+        }
+        @keyframes float4 {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-40px); }
+        }
+        @keyframes float5 {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-28px); }
+        }
+        @keyframes float6 {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-33px); }
+        }
+        @keyframes float7 {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-38px); }
+        }
+        @keyframes float8 {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-27px); }
+        }
+        @keyframes float9 {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-32px); }
+        }
+        @keyframes float10 {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-36px); }
+        }
+
+        .catch-effect {
+            position: fixed;
+            font-size: 3rem;
+            font-weight: bold;
+            color: #fbbf24;
+            text-shadow: 0 0 20px rgba(251, 191, 36, 0.8);
+            pointer-events: none;
+            z-index: 100;
+            animation: catchEffect 1s ease-out forwards;
+        }
+
+        @keyframes catchEffect {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(0.5);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(2) translateY(-100px);
+            }
+        }
+
+        .bubble {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: rise linear;
+        }
+
+        @keyframes rise {
+            to {
+                transform: translateY(-100vh);
+                opacity: 0;
+            }
+        }
+
+        .game-over {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            z-index: 2000;
+            display: none;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+
+        .game-over h2 {
+            font-size: 2.5rem;
+            color: #1e3a8a;
+            margin-bottom: 20px;
+        }
+
+        .game-over p {
+            font-size: 1.5rem;
+            color: #333;
+            margin-bottom: 30px;
+        }
+
+        .restart-btn {
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .restart-btn:hover {
+            background: #2563eb;
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+    <div class="score-board">
+        <div class="score">🎣 잡은 물고기: <span id="score">0</span></div>
+        <div class="timer">⏰ 남은 시간: <span id="timer">60</span>초</div>
+    </div>
+
+    <div class="fishing-line" id="fishingLine"></div>
+    <div class="hook" id="hook">🪝</div>
+
+    <div class="game-over" id="gameOver">
+        <h2>게임 종료!</h2>
+        <p>총 <span id="finalScore">0</span>마리를 잡았습니다!</p>
+        <button class="restart-btn" onclick="restartGame()">다시 하기</button>
+    </div>
+
+    <script>
+        const fishEmojis = ['🐟', '🐠', '🐡', '🦈', '🐬', '🦑'];
+        const fishCount = 20;
+        const fishes = [];
+        const centerFishCount = 10;
+        const centerFishes = [];
+        let score = 0;
+        let timeLeft = 60;
+        let gameActive = true;
+        let isFishing = false;
+
+        // 가운데 물고기들 생성 (10개)
+        const centerPositions = [
+            { x: 40, y: 30 },
+            { x: 60, y: 35 },
+            { x: 45, y: 50 },
+            { x: 55, y: 50 },
+            { x: 50, y: 40 },
+            { x: 35, y: 45 },
+            { x: 65, y: 45 },
+            { x: 42, y: 60 },
+            { x: 58, y: 60 },
+            { x: 50, y: 55 }
+        ];
+
+        for (let i = 0; i < centerFishCount; i++) {
+            const fish = document.createElement('div');
+            fish.className = 'center-fish';
+            fish.textContent = fishEmojis[Math.floor(Math.random() * fishEmojis.length)];
+            fish.style.left = centerPositions[i].x + '%';
+            fish.style.top = centerPositions[i].y + '%';
+            fish.dataset.points = Math.floor(Math.random() * 3) + 3; // 3-5점
+            document.body.appendChild(fish);
+            centerFishes.push(fish);
+        }
+
+        // 배경 물고기들 생성
+        for (let i = 0; i < fishCount; i++) {
+            const fish = document.createElement('div');
+            fish.className = 'fish';
+            fish.textContent = fishEmojis[Math.floor(Math.random() * fishEmojis.length)];
+            fish.style.left = Math.random() * window.innerWidth + 'px';
+            fish.style.top = Math.random() * window.innerHeight + 'px';
+            fish.dataset.points = Math.floor(Math.random() * 2) + 1; // 1-2점
+            document.body.appendChild(fish);
+            fishes.push(fish);
+        }
+
+        // 타이머
+        const timerInterval = setInterval(() => {
+            if (!gameActive) return;
+            
+            timeLeft--;
+            document.getElementById('timer').textContent = timeLeft;
+            
+            if (timeLeft <= 0) {
+                endGame();
+            }
+        }, 1000);
+
+        // 클릭으로 낚시하기
+        document.addEventListener('click', (e) => {
+            if (!gameActive || isFishing) return;
+            
+            isFishing = true;
+            const fishingLine = document.getElementById('fishingLine');
+            const hook = document.getElementById('hook');
+            
+            // 낚싯줄과 바늘 표시
+            fishingLine.style.display = 'block';
+            hook.style.display = 'block';
+            fishingLine.style.left = e.clientX + 'px';
+            fishingLine.style.top = '0px';
+            hook.style.left = e.clientX + 'px';
+            hook.style.top = '0px';
+            
+            // 낚싯줄 애니메이션
+            let currentY = 0;
+            const targetY = e.clientY;
+            const animateHook = setInterval(() => {
+                currentY += 10;
+                if (currentY >= targetY) {
+                    currentY = targetY;
+                    clearInterval(animateHook);
+                    
+                    // 물고기 잡기 체크
+                    checkCatch(e.clientX, e.clientY);
+                    
+                    // 낚싯줄 회수
+                    setTimeout(() => {
+                        fishingLine.style.display = 'none';
+                        hook.style.display = 'none';
+                        isFishing = false;
+                    }, 300);
+                }
+                fishingLine.style.height = currentY + 'px';
+                hook.style.top = currentY + 'px';
+            }, 10);
+        });
+
+        // 물고기 잡기 체크
+        function checkCatch(x, y) {
+            let caught = false;
+            
+            [...centerFishes, ...fishes].forEach(fish => {
+                if (!fish.parentElement) return;
+                
+                const rect = fish.getBoundingClientRect();
+                const fishX = rect.left + rect.width / 2;
+                const fishY = rect.top + rect.height / 2;
+                const distance = Math.sqrt((x - fishX) ** 2 + (y - fishY) ** 2);
+                
+                if (distance < 50) {
+                    caught = true;
+                    const points = parseInt(fish.dataset.points);
+                    score += points;
+                    document.getElementById('score').textContent = score;
+                    
+                    showCatchEffect(x, y, points);
+                    fish.remove();
+                    
+                    // 새 물고기 생성
+                    setTimeout(() => {
+                        if (gameActive) {
+                            const newFish = document.createElement('div');
+                            newFish.className = fish.className;
+                            newFish.textContent = fishEmojis[Math.floor(Math.random() * fishEmojis.length)];
+                            newFish.style.left = Math.random() * window.innerWidth + 'px';
+                            newFish.style.top = Math.random() * window.innerHeight + 'px';
+                            newFish.dataset.points = fish.className === 'center-fish' ? 
+                                Math.floor(Math.random() * 3) + 3 : Math.floor(Math.random() * 2) + 1;
+                            document.body.appendChild(newFish);
+                            
+                            if (fish.className === 'center-fish') {
+                                centerFishes.push(newFish);
+                            } else {
+                                fishes.push(newFish);
+                            }
+                        }
+                    }, 1000);
+                }
+            });
+        }
+
+        // 잡았을 때 효과
+        function showCatchEffect(x, y, points) {
+            const effect = document.createElement('div');
+            effect.className = 'catch-effect';
+            effect.textContent = `+${points}점!`;
+            effect.style.left = x + 'px';
+            effect.style.top = y + 'px';
+            document.body.appendChild(effect);
+            
+            setTimeout(() => {
+                effect.remove();
+            }, 1000);
+        }
+
+        // 마우스 이동 이벤트 (물고기 도망)
+        document.addEventListener('mousemove', (e) => {
+            if (!gameActive) return;
+            
+            const mouseX = e.clientX;
+            const mouseY = e.clientY;
+            
+            fishes.forEach(fish => {
+                if (!fish.parentElement) return;
+                
+                const fishRect = fish.getBoundingClientRect();
+                const fishX = fishRect.left + fishRect.width / 2;
+                const fishY = fishRect.top + fishRect.height / 2;
+                
+                const deltaX = fishX - mouseX;
+                const deltaY = fishY - mouseY;
+                const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+                
+                if (distance < 150) {
+                    const angle = Math.atan2(deltaY, deltaX);
+                    const force = (150 - distance) / 150;
+                    
+                    const moveX = Math.cos(angle) * force * 80;
+                    const moveY = Math.sin(angle) * force * 80;
+                    
+                    fish.style.transform = `translate(${moveX}px, ${moveY}px)`;
+                } else {
+                    fish.style.transform = 'translate(0, 0)';
+                }
+            });
+        });
+
+        // 물방울 효과
+        function createBubble() {
+            if (!gameActive) return;
+            
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            const size = Math.random() * 30 + 10;
+            bubble.style.width = size + 'px';
+            bubble.style.height = size + 'px';
+            bubble.style.left = Math.random() * window.innerWidth + 'px';
+            bubble.style.bottom = '-50px';
+            bubble.style.animationDuration = (Math.random() * 3 + 4) + 's';
+            document.body.appendChild(bubble);
+            
+            setTimeout(() => {
+                bubble.remove();
+            }, 7000);
+        }
+
+        setInterval(createBubble, 500);
+
+        // 게임 종료
+        function endGame() {
+            gameActive = false;
+            clearInterval(timerInterval);
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('gameOver').style.display = 'block';
+        }
+
+        // 게임 재시작
+        function restartGame() {
+            location.reload();
+        }
+    </script>
+</body>
+</html>
